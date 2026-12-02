@@ -142,3 +142,13 @@ def test_preferencias_todo_pais_y_tolerancia(usuario):
     with sesion_transaccion() as s:
         p = _perfil_para_ia(s, usuario)
     assert p["todo_pais"] is True and p["anios_tolerancia"] is None and p["palabras_excluir"] == ["vendedor", "trainee"]
+
+
+def test_usuario_inactivo_no_gasta_evaluaciones(usuario):
+    from app.db import sesion_transaccion
+    from app.ia.servicios import evaluar_pendientes
+
+    with sesion_transaccion() as s:
+        s.execute(text("UPDATE usuarios SET activo = FALSE WHERE id = :u"), {"u": usuario})
+    falso = ProveedorFalso()
+    assert evaluar_pendientes(lista=[falso])["evaluadas"] == 0 and falso.llamadas == []

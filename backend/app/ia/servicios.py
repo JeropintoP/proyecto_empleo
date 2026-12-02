@@ -172,6 +172,7 @@ def evaluar_pendientes(limite: int | None = None, lista: list[Proveedor] | None 
                 SELECT c.id, c.usuario_id, v.titulo, v.empresa, v.ubicacion, v.modalidad::text AS modalidad,
                        v.salario_texto, v.descripcion
                   FROM coincidencias c JOIN vacantes v ON v.id = c.vacante_id
+                  JOIN usuarios u ON u.id = c.usuario_id AND u.activo   -- usuarios inactivos no gastan cuota
                  WHERE c.puntaje IS NULL AND v.abierta
                  ORDER BY c.creada_en DESC   -- lo mas reciente primero: si hay atraso, lo viejo espera
                  LIMIT :n

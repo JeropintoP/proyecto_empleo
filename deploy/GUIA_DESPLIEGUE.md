@@ -98,18 +98,37 @@ curl -s https://proyectoempleo.duckdns.org/api/salud
 
 La primera vez tarda unos minutos (compila Angular y obtiene el certificado HTTPS).
 
-## 9. Usuarios
+## 9. Datos y usuarios
+
+**Si la app ya venía funcionando en otro equipo (p. ej. el Fedora), pase sus datos** en lugar de crear
+usuarios: así se conservan usuarios, perfiles con CV, vacantes, estados (Por aplicar / Aplicadas) y empresas.
 
 ```bash
-docker compose exec api python -m app.cli crear-usuario --nombre "Jerónimo Pinto" \
-    --email luisjeronimopinto@gmail.com --alias jeronimopinto
-docker compose exec api python -m app.cli crear-usuario --nombre "Helen Visbal" \
-    --email <correo de Helen> --alias helenvisbal
+# En el Fedora, dentro de la carpeta del proyecto:
+./deploy/migrar_datos.sh exportar
+scp ~/proyecto_empleo_datos_*.dump ubuntu@IP_DEL_SERVIDOR:~
+
+# En el servidor, dentro de ~/proyecto_empleo (con la app ya levantada, paso 8):
+./deploy/migrar_datos.sh importar ~/proyecto_empleo_datos_AAAA-MM-DD.dump
+
+# Al terminar, borre el archivo en ambos equipos (tiene las hojas de vida):
+rm ~/proyecto_empleo_datos_*.dump
 ```
 
-Luego, cada uno entra a la web, va a **Mi perfil** y sube su hoja de vida.
+**Instalación desde cero**, o si algún día se agrega otra persona:
 
-## 10. Primera recolección (sin esperar a las 6 a.m.)
+```bash
+docker compose exec api python -m app.cli crear-usuario --nombre "Nombre Apellido" \
+    --email correo@ejemplo.com --alias nombreapellido
+```
+
+Para cada persona nueva:
+1. Entra a la web, va a **Mi perfil** y sube su hoja de vida.
+2. Si usará alertas de correo: en dstogether01, una subetiqueta `EMPLEOS/Nombre Apellido` y un filtro
+   `deliveredto:dstogether01+nombreapellido@gmail.com` que aplique esa etiqueta y salte Recibidos.
+3. El tope de evaluaciones con IA (`evaluaciones_diarias`, 120) se reparte entre los usuarios activos.
+
+## 10. Primera recolección (sin esperar a la próxima corrida)
 
 ```bash
 docker compose exec worker python -m worker.main --ahora
