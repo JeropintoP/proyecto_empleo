@@ -94,6 +94,10 @@
       Ciudades <span class="sutil">(separadas por coma)</span>
       <input name="ciudades" [(ngModel)]="ciudades" placeholder="Cartagena, Barranquilla" />
     </label>
+    <label class="casilla">
+      <input type="checkbox" name="todoPais" [(ngModel)]="todoPais" />
+      Buscar en todo Colombia <span class="sutil">(no bajar el puntaje por la ciudad)</span>
+    </label>
     <div class="dos">
       <label>
         Modalidad
@@ -109,6 +113,11 @@
         <input name="salario" type="number" min="0" step="100000" [(ngModel)]="salario" />
       </label>
     </div>
+    <label>
+      Años de experiencia de más que acepto
+      <span class="sutil">(si una vacante pide más que su experiencia más esto, queda con puntaje bajo; vacío = sin límite)</span>
+      <input name="tolerancia" type="number" min="0" max="10" step="0.5" [(ngModel)]="tolerancia" placeholder="Ej. 1" />
+    </label>
     <div class="campo">
       <span>Descartar vacantes que contengan</span>
       <div class="chips">

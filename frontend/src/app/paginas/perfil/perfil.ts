@@ -39,6 +39,8 @@ export class Perfil implements OnInit {
   nuevaExclusion = '';
   modalidad: Modalidad = 'indiferente';
   salario: number | null = null;
+  todoPais = false;
+  tolerancia: number | null = null;
 
   async ngOnInit(): Promise<void> {
     try {
@@ -55,6 +57,8 @@ export class Perfil implements OnInit {
     this.excluir.set([...p.palabras_excluir]);
     this.modalidad = p.modalidad;
     this.salario = p.salario_minimo;
+    this.todoPais = p.todo_pais;
+    this.tolerancia = p.anios_tolerancia;
   }
 
   async subir(evento: Event): Promise<void> {
@@ -87,6 +91,8 @@ export class Perfil implements OnInit {
           palabras_excluir: this.excluir(),
           modalidad: this.modalidad,
           salario_minimo: this.salario || null,
+          todo_pais: this.todoPais,
+          anios_tolerancia: this.tolerancia === null || (this.tolerancia as unknown) === '' ? null : Number(this.tolerancia),
         }),
       );
       this.llenar(p);

@@ -101,7 +101,7 @@ function crearDatos(): { vacantes: Coincidencia[]; perfil: Perfil } {
   anios_experiencia_area: 1.8,
   nivel_educativo: 'Profesional en Ingeniería de Sistemas y Computación',
   idiomas: [{ idioma: 'Inglés', nivel: 'B2' }],
-  ciudades: ['Cartagena'], modalidad: 'indiferente', salario_minimo: 3_000_000,
+  ciudades: ['Cartagena'], todo_pais: false, anios_tolerancia: null, modalidad: 'indiferente', salario_minimo: 3_000_000,
   palabras_excluir: ['vendedor', 'call center'],
   cv_archivo: 'hoja_de_vida.pdf', modelo_ia: 'groq/openai/gpt-oss-120b', actualizado_en: dias(2),
   busquedas: [

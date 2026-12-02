@@ -90,12 +90,12 @@ def perfilar_cv(usuario_id: str, cv_texto: str, cv_archivo: str | None = None,
 def _perfil_para_ia(s, usuario_id: str) -> dict:
     fila = s.execute(
         text("""SELECT resumen, carreras, cargos_objetivo, habilidades, experiencias, anios_experiencia,
-                       anios_experiencia_area, nivel_educativo, idiomas, ciudades, modalidad::text AS modalidad,
-                       salario_minimo, palabras_excluir
+                       anios_experiencia_area, nivel_educativo, idiomas, ciudades, todo_pais,
+                       modalidad::text AS modalidad, salario_minimo, palabras_excluir, anios_tolerancia
                   FROM perfiles WHERE usuario_id = :u"""),
         {"u": usuario_id},
     ).mappings().one()
-    return {k: (float(v) if k.startswith("anios_experiencia") and v is not None else v) for k, v in fila.items()}
+    return {k: (float(v) if k.startswith("anios_") and v is not None else v) for k, v in fila.items()}
 
 
 # ---------------------------------------------------------------------

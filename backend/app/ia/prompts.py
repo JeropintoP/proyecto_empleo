@@ -46,6 +46,7 @@ Reglas:
 - Prioriza cargos propios de sus carreras. Si usas un cargo generico (coordinador, analista,
   especialista), agrega el area de la carrera (p. ej. "coordinador de mantenimiento").
 - Si el perfil acepta remoto, incluye al menos una busqueda con ubicacion "Colombia".
+- Si todo_pais es true, la mayoria de las busquedas van con ubicacion "Colombia".
 - Para cada ciudad de interes del perfil, al menos una busqueda.
 """
 
@@ -74,7 +75,11 @@ Experiencia (usa anios_experiencia_area, no el total):
 - La experiencia no relacionada no cuenta como experiencia del cargo, pero sus habilidades transversales
   (idiomas, manejo de indicadores, atencion al cliente) pueden ser fortalezas.
 - Si hay diferencia de anios, mencionala en brechas (p. ej. "Piden 3 anios; tiene 1 en el area").
-Penaliza si la ciudad no esta en sus ciudades de interes y la vacante no es remota,
+- Si anios_tolerancia tiene valor y la vacante pide MAS anios que anios_experiencia_area + anios_tolerancia,
+  el puntaje maximo es 35 (la persona no quiere ese tipo de vacantes, pero se le siguen mostrando).
+Ubicacion:
+- Si todo_pais es true, no penalices por ciudad: cualquier ciudad de Colombia sirve.
+Si todo_pais es false, penaliza si la ciudad no esta en sus ciudades de interes y la vacante no es remota,
 o si el salario publicado es menor a su salario minimo.
 """
 

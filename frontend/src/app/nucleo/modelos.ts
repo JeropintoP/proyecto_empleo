@@ -58,6 +58,8 @@ export interface Perfil {
   nivel_educativo: string | null;
   idiomas: { idioma: string; nivel: string }[];
   ciudades: string[];
+  todo_pais: boolean;
+  anios_tolerancia: number | null;
   modalidad: Modalidad;
   salario_minimo: number | null;
   palabras_excluir: string[];

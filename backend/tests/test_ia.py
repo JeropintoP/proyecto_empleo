@@ -121,3 +121,24 @@ def test_cuota_agotada_se_detiene(usuario):
     from app.ia.servicios import evaluar_pendientes
     r = evaluar_pendientes(lista=[ProveedorFalso(fallar=True)])
     assert r["errores"] == 2 and r["evaluadas"] == 0  # quedan pendientes para manana
+
+
+def test_preferencias_todo_pais_y_tolerancia(usuario):
+    from fastapi.testclient import TestClient
+
+    from app.db import sesion_transaccion
+    from app.ia.servicios import _perfil_para_ia
+    from app.main import app
+    from app.seguridad import crear_token
+
+    c = TestClient(app)
+    h = {"Authorization": f"Bearer {crear_token(str(usuario))}"}
+    r = c.put("/api/perfil", headers=h, json={"todo_pais": True, "anios_tolerancia": 1, "salario_minimo": 3000000,
+                                             "palabras_excluir": ["vendedor", "trainee"]})
+    assert r.status_code == 200
+    assert (r.json()["todo_pais"], r.json()["anios_tolerancia"]) == (True, 1.0)
+    assert c.put("/api/perfil", headers=h, json={"anios_tolerancia": 20}).status_code == 422
+    assert c.put("/api/perfil", headers=h, json={"anios_tolerancia": None, "todo_pais": None}).json()["anios_tolerancia"] is None
+    with sesion_transaccion() as s:
+        p = _perfil_para_ia(s, usuario)
+    assert p["todo_pais"] is True and p["anios_tolerancia"] is None and p["palabras_excluir"] == ["vendedor", "trainee"]

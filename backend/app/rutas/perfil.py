@@ -14,7 +14,7 @@ router = APIRouter(tags=["perfil"])
 
 _CAMPOS = """resumen, carreras, cargos_objetivo, habilidades, experiencias, anios_experiencia,
              anios_experiencia_area, nivel_educativo, idiomas,
-             ciudades, modalidad::text AS modalidad, salario_minimo, palabras_excluir,
+             ciudades, todo_pais, modalidad::text AS modalidad, salario_minimo, palabras_excluir, anios_tolerancia,
              cv_archivo, modelo_ia, actualizado_en"""
 
 
@@ -22,7 +22,7 @@ def _leer(sesion: Session, usuario_id) -> dict:
     perfil = dict(sesion.execute(
         text(f"SELECT {_CAMPOS} FROM perfiles WHERE usuario_id = :u"), {"u": usuario_id}
     ).mappings().one())
-    for k in ("anios_experiencia", "anios_experiencia_area"):
+    for k in ("anios_experiencia", "anios_experiencia_area", "anios_tolerancia"):
         if perfil[k] is not None:
             perfil[k] = float(perfil[k])
     perfil["busquedas"] = [dict(b) for b in sesion.execute(
@@ -48,6 +48,8 @@ class Preferencias(BaseModel):
     modalidad: Literal["presencial", "remoto", "hibrido", "indiferente"] | None = None
     salario_minimo: int | None = Field(None, ge=0)
     palabras_excluir: list[Texto] | None = Field(None, max_length=30)
+    todo_pais: bool | None = None
+    anios_tolerancia: float | None = Field(None, ge=0, le=10)
 
 
 @router.put("/perfil")
@@ -55,6 +57,8 @@ def actualizar(
     datos: Preferencias, usuario: dict = Depends(usuario_actual), sesion: Session = Depends(obtener_sesion),
 ) -> dict:
     cambios = datos.model_dump(exclude_unset=True)
+    if cambios.get("todo_pais", False) is None:
+        del cambios["todo_pais"]
     if not cambios:
         raise HTTPException(400, "Nada que actualizar")
     sets = [("modalidad = CAST(:modalidad AS modalidad_trabajo)" if k == "modalidad" else f"{k} = :{k}")
