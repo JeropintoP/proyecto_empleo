@@ -8,6 +8,9 @@ Ajustar preferencias:
         --ciudades "Cartagena" "Barranquilla" --modalidad indiferente --salario 3000000 \
         --excluir "vendedor" "call center"
 
+Cambiar la clave de un usuario (la pide por consola):
+    docker compose exec api python -m app.cli cambiar-clave --email helencuesta16@gmail.com
+
 Crear usuario (pide la clave por consola, no queda en el historial):
     docker compose exec api python -m app.cli crear-usuario \
         --nombre "Jeronimo Pinto" --email correo@ejemplo.com --alias jeronimopinto
@@ -40,6 +43,20 @@ def crear_usuario(nombre: str, email: str, alias: str) -> None:
         s.execute(text("INSERT INTO perfiles (usuario_id) VALUES (:id)"), {"id": usuario_id})
 
     print(f"Usuario creado: {nombre} <{email}>  alias: {alias}  id: {usuario_id}")
+
+
+def cambiar_clave(email: str) -> None:
+    clave = getpass.getpass("Clave nueva: ")
+    if len(clave) < 10:
+        raise SystemExit("La clave debe tener al menos 10 caracteres.")
+    if clave != getpass.getpass("Repita la clave nueva: "):
+        raise SystemExit("Las claves no coinciden.")
+    with sesion_transaccion() as s:
+        n = s.execute(text("UPDATE usuarios SET password_hash = :h WHERE email = lower(:e)"),
+                      {"h": hash_clave(clave), "e": email.strip()}).rowcount
+    if not n:
+        raise SystemExit(f"No existe un usuario con el correo {email}.")
+    print(f"Clave actualizada para {email}.")
 
 
 def _usuario_por_alias(alias: str) -> str:
@@ -96,6 +113,9 @@ def main() -> None:
     p.add_argument("--email", required=True)
     p.add_argument("--alias", required=True, help="Parte despues del + en el correo de alertas")
 
+    p = sub.add_parser("cambiar-clave")
+    p.add_argument("--email", required=True)
+
     p = sub.add_parser("cargar-cv")
     p.add_argument("--alias", required=True)
     p.add_argument("--archivo", required=True, help="Ruta al CV (PDF, DOCX o TXT)")
@@ -110,6 +130,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.comando == "crear-usuario":
         crear_usuario(args.nombre, args.email, args.alias)
+    elif args.comando == "cambiar-clave":
+        cambiar_clave(args.email)
     elif args.comando == "cargar-cv":
         cargar_cv(args.alias, args.archivo)
     elif args.comando == "preferencias":

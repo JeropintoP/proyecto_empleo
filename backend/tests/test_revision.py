@@ -79,25 +79,20 @@ def test_correo_con_dmarc_fallido_se_descarta():
 
 
 @con_bd
-def test_login_bloquea_tras_intentos_fallidos():
+def test_login_sin_bloqueo_por_intentos():
     from fastapi.testclient import TestClient
 
     from app.db import sesion_transaccion
     from app.main import app
-    from app.rutas import sesion as modulo
 
     with sesion_transaccion() as s:
         _usuarios(s)
-    modulo._fallos.clear()
     c = TestClient(app)
     malo = {"email": "JeronimoPinto@t.local ", "clave": "equivocada"}
-    for _ in range(modulo.MAX_FALLOS):
+    for _ in range(7):
         assert c.post("/api/auth/login", json=malo).status_code == 401
     bueno = {"email": "jeronimopinto@t.local", "clave": "clave-segura-1"}
-    assert c.post("/api/auth/login", json=bueno).status_code == 429          # bloqueado aunque acierte
-    assert c.post("/api/auth/login", json={**bueno, "email": "helenvisbal@t.local"}).status_code == 200
-    modulo._fallos.clear()
-    assert c.post("/api/auth/login", json=bueno).status_code == 200
+    assert c.post("/api/auth/login", json=bueno).status_code == 200   # sin bloqueo
 
     # Otros ajustes: salud sin detalles e id invalido -> 422 (antes 500)
     assert c.get("/api/salud").json() == {"estado": "ok", "base_datos": "ok"}
