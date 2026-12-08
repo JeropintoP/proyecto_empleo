@@ -16,7 +16,7 @@ import re
 import ssl
 import unicodedata
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from pathlib import Path
@@ -100,7 +100,9 @@ def _revisar_respuesta(r: httpx.Response, fuente: str) -> None:
 def consultar_jooble(cliente: httpx.Client, palabras: str, ubicacion: str) -> list[VacanteExtraida]:
     cfg = config()
     r = cliente.post(f"https://{cfg.jooble_host}/api/{cfg.jooble_api_key}",
-                     json={"keywords": palabras, "location": ubicacion, "page": "1"})
+                     json={"keywords": palabras, "location": ubicacion, "page": "1",
+                           # solo ofertas recientes: Jooble devuelve muchas viejas que ya cerraron
+                           "datecreatedfrom": (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%d")})
     _revisar_respuesta(r, "Jooble")
     vacantes = []
     for j in r.json().get("jobs") or []:

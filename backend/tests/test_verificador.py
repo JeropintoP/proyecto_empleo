@@ -34,7 +34,7 @@ def vacantes():
                         VALUES (3, :e, 't', :u, md5(:h), now() - interval '5 days')"""),
                 {"e": f"v{i}", "u": url, "h": f"v{i}"},
             )
-        # Vista ayer: no se revisa
+        # Recien llegada (por ejemplo de un agregador): tambien se revisa
         s.execute(text("""INSERT INTO vacantes (fuente_id, id_externo, titulo, url, huella)
                           VALUES (3, 'reciente', 't', 'https://x/borrada', md5('r'))"""))
         # Sin aparecer 60 dias: se cierra por antiguedad sin consultar
@@ -51,14 +51,14 @@ def test_verificar(vacantes):
     from worker.verificador import verificar
 
     r = verificar(cliente=_cliente(), pausa=0)
-    assert r == {"revisadas": 5, "cerradas": 3, "cerradas_antiguedad": 1, "sin_respuesta": 1}
+    assert r == {"revisadas": 6, "cerradas": 4, "cerradas_antiguedad": 1, "sin_respuesta": 1}
     with sesion_transaccion() as s:
         assert _estado(s, "v0") is True      # sigue publicada
         assert _estado(s, "v1") is False     # 404
         assert _estado(s, "v2") is False     # aviso en la pagina
         assert _estado(s, "v3") is False     # LinkedIn
         assert _estado(s, "v4") is True      # 429: no se concluye nada
-        assert _estado(s, "reciente") is True
+        assert _estado(s, "reciente") is False   # recien llegada pero ya cerrada (404)
         assert _estado(s, "vieja") is False
 
     # Al dia siguiente no repite las ya verificadas; solo reintenta la bloqueada
@@ -76,3 +76,30 @@ def test_reaparece_y_se_reabre(vacantes):
         s.execute(text("UPDATE vacantes SET ultima_vez_vista = now(), abierta = TRUE, cerrada_en = NULL "
                        "WHERE id_externo = 'v1'"))
         assert _estado(s, "v1") is True
+
+
+def test_prioriza_lo_que_ve_la_persona(vacantes):
+    """Con tope por corrida, primero se revisan las vacantes en "Por aplicar" de un usuario activo."""
+    from app.db import sesion_transaccion
+    from worker import verificador
+
+    with sesion_transaccion() as s:
+        uid = s.execute(text("""INSERT INTO usuarios (nombre, email, password_hash, alias_correo)
+                                VALUES ('Helen', 'h@t.local', 'x', 'helenvisbal') RETURNING id""")).scalar()
+        vid = s.execute(text("SELECT id FROM vacantes WHERE id_externo = 'v2'")).scalar()
+        s.execute(text("INSERT INTO coincidencias (usuario_id, vacante_id, puntaje) VALUES (:u, :v, 80)"),
+                  {"u": uid, "v": vid})
+    visitadas = []
+
+    def manejar(req):
+        visitadas.append(str(req.url))
+        codigo, cuerpo = RESPUESTAS[str(req.url)]
+        return httpx.Response(codigo, text=cuerpo)
+
+    original = verificador.LIMITE_POR_CORRIDA
+    verificador.LIMITE_POR_CORRIDA = 1
+    try:
+        verificador.verificar(cliente=httpx.Client(transport=httpx.MockTransport(manejar)), pausa=0)
+    finally:
+        verificador.LIMITE_POR_CORRIDA = original
+    assert visitadas == ["https://x/aviso"]

@@ -54,7 +54,7 @@ def actualizacion_programada() -> bool:
 
 def actualizacion_diaria(enviar_resumen: bool = True, completa: bool = True, programada: bool = False) -> bool:
     """Busca vacantes en todas las fuentes y las evalua con IA. Devuelve False si ya habia otra en curso.
-    completa: ademas verifica vacantes cerradas (y envia el resumen si enviar_resumen).
+    completa: corrida de las 6 a.m.; envia el resumen por correo si enviar_resumen.
     programada: la lanzo el programador (avisa a Healthchecks)."""
     with motor.connect() as conexion:
         if not conexion.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": LLAVE_BLOQUEO}).scalar():
@@ -140,8 +140,7 @@ def _ejecutar(enviar_resumen: bool, completa: bool = True) -> None:
 
         log.info("Fuente %s: %s %s", codigo, estado, resultado)
 
-    if completa:  # una vez al dia: visita el enlace de cada vacante abierta
-        _paso("Verificacion de vacantes cerradas", verificar)
+    _paso("Verificacion de vacantes cerradas", verificar)  # en cada corrida, con tope por corrida
     _paso("Evaluacion IA", evaluar_pendientes)   # puntaje para nuevas o reprocesadas, con tope diario
     if completa and enviar_resumen:  # en una actualizacion manual el usuario ya esta mirando el tablero
         _paso("Resumen por correo", enviar_resumenes)

@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import unicodedata
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.utils import parseaddr
 
@@ -85,6 +86,14 @@ def _ya_la_tiene(s: Session, usuario_id: str, vacante_id, huella: str) -> bool:
     return bool(originales)
 
 
+def _demasiado_antigua(s: Session, v: VacanteExtraida) -> bool:
+    if v.fecha_publicacion is None:
+        return False
+    dias = int(s.execute(text("SELECT valor FROM parametros WHERE clave = 'dias_maximos_vacante'")).scalar() or 30)
+    fecha = v.fecha_publicacion if v.fecha_publicacion.tzinfo else v.fecha_publicacion.replace(tzinfo=timezone.utc)
+    return fecha < datetime.now(timezone.utc) - timedelta(days=dias)
+
+
 def guardar_vacante(s: Session, fuente_id: int, usuario_id: str, v: VacanteExtraida) -> str:
     """Devuelve 'nueva', 'reprocesada', 'omitida' o 'duplicada' (la misma oferta ya le llego por otro portal)."""
     existente = s.execute(
@@ -94,6 +103,8 @@ def guardar_vacante(s: Session, fuente_id: int, usuario_id: str, v: VacanteExtra
     ).first()
 
     if existente is None:
+        if _demasiado_antigua(s, v):
+            return "omitida"   # publicada hace mas de dias_maximos_vacante: casi siempre ya cerro
         vacante_id = s.execute(
             text("""
                 INSERT INTO vacantes (fuente_id, id_externo, titulo, empresa, ubicacion, modalidad,

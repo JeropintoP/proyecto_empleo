@@ -76,7 +76,9 @@ def test_jooble_guarda_y_rota(entorno):
     r = recolectar_jooble(transporte(peticiones, {"jooble.org": (200, JOOBLE)}))
     assert r == {"consultas": 2, "leidas": 4, "nuevas": 2, "reprocesadas": 0}  # misma oferta en 2 busquedas
     assert str(peticiones[0].url) == "https://jooble.org/api/KEY-J"
-    assert json.loads(peticiones[0].content) == {"keywords": "DBA", "location": "Cartagena", "page": "1"}
+    cuerpo = json.loads(peticiones[0].content)
+    assert {k: cuerpo[k] for k in ("keywords", "location", "page")} == {"keywords": "DBA", "location": "Cartagena", "page": "1"}
+    assert "datecreatedfrom" in cuerpo   # solo ofertas recientes
 
     with sesion_transaccion() as s:
         v = s.execute(text("SELECT * FROM vacantes WHERE id_externo = 'jooble:7712'")).mappings().one()
@@ -352,7 +354,7 @@ def test_spe_departamento_filtro_local_y_paginas(entorno):
     from worker.spe import recolectar_spe
 
     hoy = date.today()
-    reciente, vieja = hoy.isoformat(), (hoy - timedelta(days=30)).isoformat()
+    reciente, vieja = hoy.isoformat(), (hoy - timedelta(days=20)).isoformat()  # vieja: antes del corte de paginas
     paginas = {
         1: [_spe("1-1", "ANALISTA DE DATOS JUNIOR", reciente),
             _spe("1-2", "Auxiliar de bodega", reciente),

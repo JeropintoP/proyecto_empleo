@@ -164,13 +164,13 @@ def test_corrida_programada_solo_completa_a_las_6(monkeypatch):
     assert llamadas == [{"enviar_resumen": True, "completa": True, "programada": True},
                         {"enviar_resumen": False, "completa": False, "programada": True}]
 
-    # En una corrida parcial no se verifican enlaces ni se envia el resumen
+    # En una corrida parcial se verifican enlaces pero no se envia el resumen
     with mock.patch.object(tareas, "RECOLECTORES", {}), \
          mock.patch.object(tareas, "verificar") as ver, \
          mock.patch.object(tareas, "evaluar_pendientes", return_value={}) as ev, \
          mock.patch.object(tareas, "enviar_resumenes") as res:
         tareas._ejecutar(enviar_resumen=True, completa=False)
-    assert (ver.called, ev.called, res.called) == (False, True, False)
+    assert (ver.called, ev.called, res.called) == (True, True, False)   # verifica en cada corrida
 
 
 @con_bd

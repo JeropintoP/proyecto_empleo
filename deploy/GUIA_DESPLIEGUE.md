@@ -194,6 +194,7 @@ docker compose exec -T db psql -U empleo -d proyecto_empleo < db/init/007_spe.sq
 docker compose exec -T db psql -U empleo -d proyecto_empleo < db/init/008_cada_3_horas.sql
 docker compose exec -T db psql -U empleo -d proyecto_empleo < db/init/009_experiencia_separada.sql
 docker compose exec -T db psql -U empleo -d proyecto_empleo < db/init/010_preferencias_busqueda.sql
+docker compose exec -T db psql -U empleo -d proyecto_empleo < db/init/011_antiguedad_vacantes.sql
 ```
 
 ## Activar Jooble y Careerjet (cuando lleguen las keys)

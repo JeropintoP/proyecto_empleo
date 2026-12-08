@@ -23,7 +23,11 @@ def entorno():
                 {"n": nombre, "e": f"{alias}@test.local", "h": hash_clave("x" * 10), "a": alias},
             )
         fuente_id = s.execute(text("SELECT id FROM fuentes WHERE codigo='correo'")).scalar_one()
-    return sesion_transaccion, fuente_id
+        # Los correos de muestra son de noviembre de 2026: sin limite de antiguedad para estas pruebas
+        s.execute(text("UPDATE parametros SET valor = '3650' WHERE clave = 'dias_maximos_vacante'"))
+    yield sesion_transaccion, fuente_id
+    with sesion_transaccion() as s:
+        s.execute(text("UPDATE parametros SET valor = '30' WHERE clave = 'dias_maximos_vacante'"))
 
 
 def test_flujo_reproceso(entorno):
