@@ -129,10 +129,13 @@ def guardar_vacante(s: Session, fuente_id: int, usuario_id: str, v: VacanteExtra
         return "nueva"
 
     vacante_id, reprocesable = existente
-    # Siempre: sigue publicada en el portal
+    # Siempre: sigue publicada en el portal. Se guarda el enlace nuevo: los de agregadores
+    # (Careerjet/jobviewtrack, Jooble) son de rastreo y caducan, el de la ultima consulta es el que sirve.
     s.execute(
-        text("UPDATE vacantes SET ultima_vez_vista = now(), abierta = TRUE, cerrada_en = NULL WHERE id = :v"),
-        {"v": vacante_id},
+        text("""UPDATE vacantes SET ultima_vez_vista = now(), abierta = TRUE, cerrada_en = NULL,
+                                    url = COALESCE(:url, url)
+                 WHERE id = :v"""),
+        {"v": vacante_id, "url": v.url or None},
     )
 
     # Si el otro usuario aun no la tenia, se le crea su coincidencia

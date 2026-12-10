@@ -63,9 +63,12 @@ def entorno(monkeypatch):
         s.execute(text("UPDATE parametros SET valor = '4' WHERE clave = 'consultas_diarias_himalayas'"))
         # Una corrida al dia: el cupo por corrida es el cupo diario completo
         s.execute(text("UPDATE parametros SET valor = '0 6 * * *' WHERE clave = 'horario_busqueda'"))
+        # Las respuestas de muestra tienen fechas fijas: sin limite de antiguedad en estas pruebas
+        s.execute(text("UPDATE parametros SET valor = '3650' WHERE clave = 'dias_maximos_vacante'"))
     yield uid
     with sesion_transaccion() as s:
         s.execute(text("UPDATE parametros SET valor = '0 */3 * * *' WHERE clave = 'horario_busqueda'"))
+        s.execute(text("UPDATE parametros SET valor = '30' WHERE clave = 'dias_maximos_vacante'"))
 
 
 def test_jooble_guarda_y_rota(entorno):
@@ -114,6 +117,23 @@ def test_careerjet_parametros_y_campos(entorno):
         assert v["descripcion"] == "APIs REST y Python" and v["fecha_publicacion"].day == 13
         usd = s.execute(text("SELECT salario_min, salario_texto FROM vacantes WHERE titulo = 'Data Engineer'")).one()
         assert usd == (None, "$30000 - 36000")                                      # USD anual: solo texto
+
+
+def test_careerjet_refresca_enlace_caducado(entorno):
+    """Los enlaces de Careerjet (jobviewtrack) caducan: al reaparecer se guarda el enlace nuevo y se reabre."""
+    import copy
+    from app.db import sesion_transaccion
+    from worker.recolectores_api import recolectar_careerjet
+
+    recolectar_careerjet(transporte([], {"search.api.careerjet.net": (200, CAREERJET)}))
+    with sesion_transaccion() as s:
+        s.execute(text("UPDATE vacantes SET abierta = FALSE, cerrada_en = now() WHERE url = 'https://jobviewtrack.com/v2/abc'"))
+    otra = copy.deepcopy(CAREERJET)
+    otra["jobs"][0]["url"] = "https://jobviewtrack.com/v2/abc-nuevo"
+    recolectar_careerjet(transporte([], {"search.api.careerjet.net": (200, otra)}))
+    with sesion_transaccion() as s:
+        v = s.execute(text("SELECT url, abierta FROM vacantes WHERE titulo = 'Ingeniero de integración'")).one()
+        assert v == ("https://jobviewtrack.com/v2/abc-nuevo", True)
 
 
 def test_careerjet_ubicacion_ambigua(entorno):

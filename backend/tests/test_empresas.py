@@ -119,8 +119,15 @@ def test_recolectar_empresas():
             ('Astivik', 'pagina', 'https://empresa.buk.co/trabaja-con-nosotros', NULL),
             ('Sin API', 'smartrecruiters', 'noexiste', NULL)"""))
 
+        # Las respuestas de muestra tienen fechas fijas: sin limite de antiguedad en esta prueba
+        s.execute(text("UPDATE parametros SET valor = '3650' WHERE clave = 'dias_maximos_vacante'"))
+
     registro = []
-    total = recolectar_empresas(_cliente(registro))
+    try:
+        total = recolectar_empresas(_cliente(registro))
+    finally:
+        with sesion_transaccion() as s:
+            s.execute(text("UPDATE parametros SET valor = '30' WHERE clave = 'dias_maximos_vacante'"))
     assert total["consultas"] == 3 and total["errores"] == 1
     assert total["leidas"] == 5 and total["nuevas"] == 10   # 5 vacantes x 2 usuarios
 
