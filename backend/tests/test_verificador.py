@@ -37,6 +37,9 @@ def vacantes():
         # Recien llegada (por ejemplo de un agregador): tambien se revisa
         s.execute(text("""INSERT INTO vacantes (fuente_id, id_externo, titulo, url, huella)
                           VALUES (3, 'reciente', 't', 'https://x/borrada', md5('r'))"""))
+        # Careerjet (enlace de rastreo de clics): nunca se visita; si se visitara, la prueba fallaria
+        s.execute(text("""INSERT INTO vacantes (fuente_id, id_externo, titulo, url, huella)
+                          VALUES (3, 'cj', 't', 'https://jobviewtrack.com/v2/xyz', md5('cj'))"""))
         # Sin aparecer 60 dias: se cierra por antiguedad sin consultar
         s.execute(text("""INSERT INTO vacantes (fuente_id, id_externo, titulo, url, huella, ultima_vez_vista)
                           VALUES (3, 'vieja', 't', 'https://x/no-existe', md5('v'), now() - interval '60 days')"""))

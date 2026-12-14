@@ -79,6 +79,9 @@ def verificar(cliente: httpx.Client | None = None, pausa: float = PAUSA_SEGUNDOS
                            AND c.estado IN ('nueva', 'vista', 'guardada')
                       LEFT JOIN usuarios u ON u.id = c.usuario_id AND u.activo
                      WHERE v.abierta
+                       -- Careerjet: su enlace es de rastreo de clics; visitarlo con un robot cuenta como
+                       -- clic falso y puede costar la cuenta. No se verifica, se usa "Buscar oferta".
+                       AND v.url NOT LIKE 'https://jobviewtrack.com/%'
                        AND (v.verificada_en IS NULL OR v.verificada_en < now() - interval '20 hours')
                      GROUP BY v.id, v.url, v.verificada_en
                      ORDER BY bool_or(u.id IS NOT NULL) DESC, v.verificada_en NULLS FIRST,

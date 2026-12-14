@@ -185,6 +185,12 @@ export class Tablero implements OnInit, OnDestroy {
     return PORTALES[p ?? '']?.nombre ?? p ?? '';
   }
 
+  /** Respaldo cuando el enlace del portal caduca (Careerjet, Jooble) o lleva al inicio (SPE). */
+  buscarOferta(c: Coincidencia): string {
+    const partes = [`"${c.titulo}"`, c.empresa, c.portal === 'spe' ? 'Servicio Público de Empleo' : 'empleo Colombia'];
+    return 'https://www.google.com/search?q=' + encodeURIComponent(partes.filter(Boolean).join(' '));
+  }
+
   sitioPortal(p: string | null): string | null {
     return PORTALES[p ?? '']?.sitio || null;
   }

@@ -122,6 +122,8 @@
           </label>
           <div class="acciones">
             <a class="primario boton" [href]="c.url" target="_blank" rel="noopener" (click)="abrirOferta(c)">Ver oferta</a>
+            <a class="boton tenue" [href]="buscarOferta(c)" target="_blank" rel="noopener"
+               title="Si el enlace no abre, busca la misma oferta en Google">Buscar oferta</a>
             @switch (c.estado) {
               @case ("postulada") {
                 <button (click)="marcar(c, 'vista')">Volver a por aplicar</button>
